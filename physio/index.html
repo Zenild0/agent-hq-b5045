@@ -245,6 +245,20 @@ summary{font-weight:800;cursor:pointer;min-height:28px}
 .ib input{position:absolute;inset:0;opacity:0;cursor:pointer}
 #sWz{z-index:35}#sPlan{z-index:36}#sFood{z-index:33}#sNum{z-index:60}
 #sNum{background:rgba(0,0,0,.45)}#sNum .in{background:var(--bg);margin-top:30vh;border-radius:20px;padding:16px;max-width:420px}
+.tip{border-radius:14px;padding:10px 12px;margin-bottom:8px;background:var(--card);border-left:4px solid var(--mute)}
+.tip p{margin:0 0 6px;font-size:15px}.tip.good{border-color:var(--ok)}.tip.warn{border-color:#d6443a}.tip.info{border-color:#2f7de1}
+.scale.five{grid-template-columns:repeat(5,minmax(0,1fr))}.scale.five button{min-height:56px;line-height:1.1}.scale.five small{display:block;font-size:11px;font-weight:600}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.cmp figure{margin:0}.cmp img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:12px;background:var(--card);display:block}
+.cmp figcaption{font-size:12px;color:var(--mute);margin-top:3px}
+.pgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}.pgrid div{position:relative}.pgrid img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px;background:var(--card);display:block}
+.pgrid span{font-size:11px;color:var(--mute)}.pgrid .x2{position:absolute;top:2px;right:2px;background:rgba(0,0,0,.55);color:#fff;border-radius:50%;min-width:28px;min-height:28px;font-size:16px;line-height:1}
+.board{border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.board>div{display:grid;grid-template-columns:2em minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border-top:1px solid var(--line)}.board>div:first-child{border-top:0}
+.board>div.me{background:var(--sky)}.board .rk{font-weight:800;color:var(--mute);text-align:center}
+.board .nm{font-weight:600}.board .nm i{display:block;height:5px;background:var(--line);border-radius:3px;margin:4px 0 2px;overflow:hidden}.board .nm s{display:block;height:100%;background:var(--ok)}
+.board .nm em{font-style:normal;font-size:12px;color:var(--mute);font-weight:400}.board b{font-size:18px;white-space:nowrap;text-align:right}.board b small{display:block;font-size:11px;color:var(--mute);font-weight:600}
+.famm{cursor:pointer}
+#sCI{z-index:37}#sMeas{z-index:37}
 @media(prefers-reduced-motion:reduce){.dots i{animation:none}.prog i{transition:none}}
 </style>
 </head>
@@ -313,6 +327,18 @@ summary{font-weight:800;cursor:pointer;min-height:28px}
   <label class="f">Food<input id="fmN" maxlength="60"></label>
   <div class="two"><label class="f">Calories<input id="fmK" inputmode="decimal"></label><label class="f">Protein (g)<input id="fmP" inputmode="decimal"></label></div>
   <button class="btn g w" id="faMan">Add</button>
+</div></div>
+
+<div class="sheet" id="sCI"><div class="in">
+  <div class="bar"><button class="mini" data-close="sCI">Close</button><b>Weekly check-in</b><button class="btn s" id="ciSave">Save</button></div>
+  <div id="ciBody"></div>
+  <button class="btn g w" id="ciZeno">Save and talk it through with Zeno</button>
+</div></div>
+
+<div class="sheet" id="sMeas"><div class="in">
+  <div class="bar"><button class="mini" data-close="sMeas">Cancel</button><b>Measurements</b><button class="btn s" id="msSave">Save</button></div>
+  <p class="note">Measure with a soft tape, snug but not tight. Waist: at the belly button, after breathing out. Hips: the widest point. Arm and thigh: the widest point on the same side each time.</p>
+  <div id="msBody"></div>
 </div></div>
 
 <div class="sheet" id="sNum"><div class="in">
