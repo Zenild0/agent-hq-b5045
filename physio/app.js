@@ -127,7 +127,17 @@ function figure(p,col,w,op){return '<g fill="none" stroke="'+col+'" stroke-width
 const lerp=(A,B,t)=>A.map((q,i)=>[q[0]+(B[i][0]-q[0])*t,q[1]+(B[i][1]-q[1])*t]);
 const floor=c=>'<line x1="0" y1="131" x2="200" y2="131" stroke="'+c+'" stroke-opacity=".25" stroke-width="2"/>';
 const poses=e=>{const [a,b]=(e.p||'stand>stand').split('>');return [P[a]||P.stand,P[b]||P[a]||P.stand]};
-function thumb(e){const [A,B]=poses(e);return '<svg viewBox="0 0 200 140" aria-hidden="true">'+floor('currentColor')+figure(A,'var(--mute)',6,.35)+figure(B,'var(--ink)',6)+'</svg>'}
+const RMO=matchMedia('(prefers-reduced-motion: reduce)');
+function movingFig(A,B,col,w,hold){const same=JSON.stringify(A)===JSON.stringify(B);if(same)return figure(B,col,w);
+ const kt=hold?'0;.3;.7;.85;1':'0;.4;.5;.9;1',ks=Array(4).fill('.45 0 .55 1').join(';'),dur=hold?'3.4s':'2.4s',an=(attr,a,b)=>'<animate attributeName="'+attr+'" values="'+[a,b,b,a,a].join(';')+'" keyTimes="'+kt+'" calcMode="spline" keySplines="'+ks+'" dur="'+dur+'" repeatCount="indefinite"/>';
+ const pts=(p,ix)=>ix.map(i=>p[i][0].toFixed(1)+','+p[i][1].toFixed(1)).join(' ');
+ return '<g fill="none" stroke="'+col+'" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round">'+[[1,4],[1,2,3],[4,5,6,7]].map(ix=>'<polyline points="'+pts(A,ix)+'">'+an('points',pts(A,ix),pts(B,ix))+'</polyline>').join('')+
+ '<circle cx="'+A[0][0].toFixed(1)+'" cy="'+A[0][1].toFixed(1)+'" r="'+(w*1.35)+'" fill="'+col+'" stroke="none">'+an('cx',A[0][0].toFixed(1),B[0][0].toFixed(1))+an('cy',A[0][1].toFixed(1),B[0][1].toFixed(1))+'</circle></g>'}
+function thumb(e){const [A,B]=poses(e);if(RMO.matches)return '<svg viewBox="0 0 200 140" aria-hidden="true">'+floor('currentColor')+figure(A,'var(--mute)',6,.35)+figure(B,'var(--ink)',6)+'</svg>';
+ return '<svg viewBox="0 0 200 140" class="th" aria-hidden="true">'+floor('currentColor')+movingFig(A,B,'var(--ink)',6,e.t==='h')+'</svg>'}
+// pause stick-figure loops that are off screen
+const thIO='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(x=>{try{x.isIntersecting?x.target.unpauseAnimations():x.target.pauseAnimations()}catch(_){}}),{rootMargin:'100px'}):null;
+if(thIO)new MutationObserver(()=>{document.querySelectorAll('svg.th:not([data-io])').forEach(v=>{v.dataset.io=1;thIO.observe(v)})}).observe(document.body,{childList:true,subtree:true});
 const ease=t=>t<.5?2*t*t:1-((-2*t+2)**2)/2;
 function ring(val,max,label,unit,col){col=col||'var(--acc)';const pc=max?Math.min(1,val/max):0;return '<div class="ring"><div class="rg" style="background:conic-gradient('+col+' '+(pc*360)+'deg,var(--line) 0)"><div><b>'+esc(Math.round(val).toLocaleString())+'</b><span>/ '+esc(Math.round(max).toLocaleString())+'</span></div></div><span>'+esc(label)+(unit?' ('+unit+')':'')+'</span></div>'}
 
@@ -177,6 +187,7 @@ function renderToday(){const p=prof(),t=targets(),d=day(),tt=totals(),D=daysWith
  if(!p)h+='<div class="hero"><h2>Set up your profile</h2><p>Two minutes of questions about your body, goal, injuries, equipment and food. Then you get calorie and protein targets, a weekly plan and exercise picks that suit you.</p><button class="btn" id="setup">Build my profile</button></div>';
  h+='<div class="rings">'+ring(tt.kcal,t?t.kcal:2000,'Calories','')+ring(tt.p,t?t.protein:60,'Protein','g','#2f7de1')+ring(d.water,t?t.water:2500,'Water','ml','#25a7c7')+ring(d.steps,t?t.steps:8000,'Steps','','#2f9e6e')+'</div>';
  h+='<div class="row2 qk"><button class="mini" data-water="250">+ Glass of water</button><button class="mini" id="stepsBtn">Log steps</button><button class="mini" id="wBtn">Log weight</button><button class="mini" data-go="food">Log food</button></div>';
+ h+=usualPrompt();
  const sk=schedFor(new Date());h+='<h2 style="margin-top:20px">Today\'s training</h2>';
  if(sk&&S.R[sk]){const r=S.R[sk],done=wsSorted().some(w=>w.date===today()&&w.rid===sk);h+='<div class="card big"><div class="rt"><div><h3>'+esc(r.name)+'</h3><p>'+esc(pl(r.items.length,'exercise'))+' · about '+estMins(r)+' min</p></div>'+(done?'<span class="chip good">Done</span>':'')+'</div><p class="note">'+esc(r.items.slice(0,6).map(i=>ex(i.ex).n).join(', ')+(r.items.length>6?'…':''))+'</p><button class="btn w" data-start="'+esc(sk)+'">'+(done?'Do it again':'Start')+'</button></div>'}
  else if(sk==='walk')h+='<div class="card"><h3>Active day</h3><p class="note">Walk to reach '+(t?t.steps.toLocaleString():'8,000')+' steps, and do 5 minutes of stretching.</p><button class="btn g s" data-start-ex="brisk">Start a timed walk</button></div>';
@@ -477,11 +488,11 @@ $('#cVoice').onclick=()=>{S.set.voice=!S.set.voice;$('#cVoice').textContent=S.se
 let craveSel=null;
 function renderFood(){const t=targets(),tt=totals(),d=day(),p=prof(),mp=mealPlan(today());let h='';
  h+='<div class="rings">'+ring(tt.kcal,t?t.kcal:2000,'Calories','')+ring(tt.p,t?t.protein:60,'Protein','g','#2f7de1')+ring(tt.c,t?t.kcal*.5/4:250,'Carbs','g','#d99a00')+ring(d.water,t?t.water:2500,'Water','ml','#25a7c7')+'</div>';
- h+='<div class="row2 qk"><button class="btn s" id="fAdd" style="flex:1">+ Log food</button><button class="mini" data-water="250">+ Water</button><button class="mini" data-water="-250">− Water</button></div>';
+ h+='<div class="row2 qk"><button class="btn s" id="fAdd" style="flex:1">+ Log food</button><button class="mini" data-water="250">+ Water</button><button class="mini" data-water="-250">− Water</button></div>'+waterBox();
  if(!p)h+='<p class="note">Build your profile so the meal plan matches your diet, allergies and calorie target.</p>';
  h+='<h2 style="margin-top:18px">Today\'s meal plan</h2><p class="note" style="margin-top:0">'+esc((DIETS.find(x=>x[0]===(p&&p.diet))||[,'Mixed'])[1])+(t?' · '+t.kcal.toLocaleString()+' kcal, '+t.protein+' g protein':'')+'. Tap Ate it to log, or swap for another idea.</p>';
  h+=SLOTS.map(([sl,name])=>{const items=mp[sl]||[],kc=items.reduce((a,f)=>a+f.kcal,0),pr=items.reduce((a,f)=>a+f.p,0),logged=d.food.filter(f=>f.slot===sl);
-  return '<div class="meal"><div class="rt"><div><h3>'+name+'</h3><p class="note" style="margin:0">'+kc+' kcal · '+pr+' g protein</p></div><div class="row2" style="margin:0"><button class="mini" data-swap="'+sl+'">Swap</button><button class="mini" data-ate="'+sl+'">Ate it</button></div></div><ul>'+items.map(f=>'<li>'+esc(f.n)+' <em>'+esc(f.sv)+' · '+f.kcal+' kcal</em></li>').join('')+'</ul>'+
+  return '<div class="meal"><div class="rt"><div><h3>'+name+'</h3><p class="note" style="margin:0">'+kc+' kcal · '+pr+' g protein</p></div><div class="row2" style="margin:0"><button class="mini" data-swap="'+sl+'">Swap</button><button class="mini" data-ate="'+sl+'">Ate it</button></div></div><ul>'+items.map(f=>'<li>'+esc(f.n)+' <em>'+esc(f.sv)+' · '+f.kcal+' kcal</em></li>').join('')+'</ul>'+(logged.length?'':usualBtns(sl,1,'sm'))+
   (logged.length?'<div class="logged">'+logged.map(f=>'<span>✓ '+esc(f.n)+(f.q&&f.q!=1?' × '+f.q:'')+' · '+Math.round(f.kcal*(f.q||1))+' kcal <button class="x2" data-rmf="'+esc(f.id)+'" aria-label="Remove">×</button></span>').join('')+'</div>':'')+'</div>'}).join('');
  const other=d.food.filter(f=>!SLOTS.some(s=>s[0]===f.slot));if(other.length)h+='<div class="meal"><h3>Other</h3><div class="logged">'+other.map(f=>'<span>✓ '+esc(f.n)+' · '+Math.round(f.kcal*(f.q||1))+' kcal <button class="x2" data-rmf="'+esc(f.id)+'">×</button></span>').join('')+'</div></div>';
  h+='<h2 style="margin-top:22px">Craving something?</h2><p class="note" style="margin-top:0">Tell me what you feel like and I\'ll suggest something healthier that still hits the spot.</p><div class="chips wrap">'+CRAVE.map(([k,l])=>'<button data-crave="'+k+'" class="'+(craveSel===k?'on':'')+'">'+esc(l)+'</button>').join('')+'</div><div id="craveOut"></div>';
@@ -501,9 +512,9 @@ $('#fBody').addEventListener('click',ev=>{const b=ev.target.closest('button');if
 function slotNow(){const h=new Date().getHours();return h<11?'b':h<16?'l':h<19?'s':'d'}
 function openFoodAdd(){$('#faQ').value='';$('#faSlot').value=slotNow();$('#faOut').innerHTML='';renderFa();$('#faAI').hidden=!sample;open('sFood')}
 function renderFa(){const q=$('#faQ').value.toLowerCase().trim();const L=FOODS.filter(f=>!q||f.n.toLowerCase().includes(q)).sort((a,b)=>foodOk(b)-foodOk(a)).slice(0,30);
- $('#faList').innerHTML=L.map(f=>'<div class="fr"><span>'+esc(f.n)+' <em>'+esc(f.sv)+' · '+f.kcal+' kcal · '+f.p+' g protein</em></span><button class="mini" data-addf="'+esc(f.id)+'">Add</button></div>').join('')+(q&&!L.length?'<p class="note">Not in the list. Add it by hand below or ask Zeno to estimate it.</p>':'')}
+ FREQ=q?[]:frequentFoods(8);$('#faList').innerHTML=(FREQ.length?'<p class="lab">Your frequent foods</p>'+FREQ.map((x,i)=>'<div class="fr"><span>'+esc(x.f.n)+' <em>'+Math.round(x.f.kcal)+' kcal · '+Math.round(x.f.p||0)+' g protein · '+x.n+'× lately</em></span><button class="mini" data-freq="'+i+'">Add</button></div>').join('')+'<p class="lab">All foods</p>':'')+L.map(f=>'<div class="fr"><span>'+esc(f.n)+' <em>'+esc(f.sv)+' · '+f.kcal+' kcal · '+f.p+' g protein</em></span><button class="mini" data-addf="'+esc(f.id)+'">Add</button></div>').join('')+(q&&!L.length?'<p class="note">Not in the list. Add it by hand below or ask Zeno to estimate it.</p>':'')}
 $('#faQ').oninput=renderFa;
-$('#faList').onclick=ev=>{const b=ev.target.closest('[data-addf]');if(!b)return;const f=FOODS.find(x=>x.id===b.dataset.addf),q=parseFloat($('#faQty').value)||1;day().food.push({id:nid(),fid:f.id,n:f.n,kcal:f.kcal,p:f.p,c:f.c,f:f.f,q,slot:$('#faSlot').value});put('D',today());toast(f.n+' logged');renderView()};
+$('#faList').onclick=ev=>{const fq=ev.target.closest('[data-freq]');if(fq){const x=FREQ[+fq.dataset.freq];if(!x)return;const f=x.f,q=parseFloat($('#faQty').value)||1;day().food.push({id:nid(),fid:f.fid,n:f.n,kcal:f.kcal,p:f.p||0,c:f.c||0,f:f.f||0,q,slot:$('#faSlot').value});put('D',today());toast(f.n+' logged');renderView();return}const b=ev.target.closest('[data-addf]');if(!b)return;const f=FOODS.find(x=>x.id===b.dataset.addf),q=parseFloat($('#faQty').value)||1;day().food.push({id:nid(),fid:f.id,n:f.n,kcal:f.kcal,p:f.p,c:f.c,f:f.f,q,slot:$('#faSlot').value});put('D',today());toast(f.n+' logged');renderView()};
 $('#faMan').onclick=()=>{const n=$('#fmN').value.trim(),k=parseFloat($('#fmK').value);if(!n||!(k>=0)){toast('Enter a name and calories');return}day().food.push({id:nid(),n,kcal:k,p:parseFloat($('#fmP').value)||0,c:0,f:0,q:1,slot:$('#faSlot').value});put('D',today());$('#fmN').value='';$('#fmK').value='';$('#fmP').value='';toast(n+' logged');renderView()};
 $('#faEst').onclick=()=>estimateFood($('#faDesc').value.trim(),null);
 $('#faPhoto').onchange=ev=>{const f=ev.target.files[0];if(f)estimateFood($('#faDesc').value.trim(),f);ev.target.value=''};
@@ -555,7 +566,7 @@ function ctx(){const p=prof(),t=targets(),tt=totals(),d=day(),lines=[];
  const sk=schedFor(new Date());lines.push('SCHEDULED TODAY: '+(sk&&S.R[sk]?S.R[sk].name:sk||'nothing'));
  const since=Date.now()-14*864e5,ws=wsSorted().filter(w=>w.start>since);lines.push('LAST 14 DAYS WORKOUTS: '+(ws.map(w=>w.date+' '+w.name+' ('+w.items.map(i=>ex(i.ex).n).slice(0,6).join(', ')+')'+(w.pain!=null?' pain '+w.pain+'/10':'')).join('; ')||'none'));
  const wts=Object.entries(S.D).filter(([,v])=>v.weight).sort().slice(-6);if(wts.length)lines.push('WEIGH-INS: '+wts.map(([k,v])=>k+' '+v.weight+' kg').join(', '));
- const sbw=setsByMuscle(wsIn(dkey(monday(new Date())),today()),ex);if(Object.keys(sbw).length)lines.push('SETS PER MUSCLE THIS WEEK: '+Object.entries(sbw).map(([k,v])=>MGN[k]+' '+v).join(', '));const lm=lastMeas();if(Object.keys(lm).length)lines.push('LATEST MEASUREMENTS (cm): '+Object.entries(lm).map(([k,v])=>k+' '+v).join(', '));const ci=lastCI();if(ci)lines.push('LAST WEEKLY CHECK-IN '+ci.date+': '+ciLine(ci));
+ const um=['b','l','d'].map(sl=>{const u=usuals(sl,1)[0];return u&&!u.yest?SLOTN[sl]+': '+mealName(u.items)+' ('+mealKcal(u.items)+' kcal)':''}).filter(Boolean);if(um.length)lines.push('USUAL MEALS: '+um.join('; '));const sbw=setsByMuscle(wsIn(dkey(monday(new Date())),today()),ex);if(Object.keys(sbw).length)lines.push('SETS PER MUSCLE THIS WEEK: '+Object.entries(sbw).map(([k,v])=>MGN[k]+' '+v).join(', '));const lm=lastMeas();if(Object.keys(lm).length)lines.push('LATEST MEASUREMENTS (cm): '+Object.entries(lm).map(([k,v])=>k+' '+v).join(', '));const ci=lastCI();if(ci)lines.push('LAST WEEKLY CHECK-IN '+ci.date+': '+ciLine(ci));
  const R=Object.values(S.R);if(R.length)lines.push('THEIR ROUTINES: '+R.map(r=>r.name).join(', '));
  return lines.join('\n')}
 const ZSYS="You are Zeno, the coach inside a phone app for physiotherapy, training and nutrition. You combine three experts: an experienced sports physiotherapist, a certified strength and conditioning coach, and a registered nutritionist who knows Indian food well. Speak warmly and plainly, like a good coach in person. Keep replies short for a phone screen (under about 150 words) unless asked for detail; use short paragraphs or '- ' bullets and **bold** sparingly. Reply in the language the user writes in.\n\nUse the data below. If something important for a safe answer is missing, ask one or two short questions first.\n\nSafety: you do not diagnose. For red flags (chest pain or breathlessness on exertion, fainting, new numbness or weakness, loss of bladder or bowel control, a hot swollen joint or fever with joint pain, pain at night or at rest that does not settle, an injury with immediate swelling or inability to bear weight, unexplained weight loss) tell them to see a doctor promptly and do not prescribe exercise for it. Pain guide: discomfort up to 3 to 4 out of 10 during exercise that settles within 24 hours is usually acceptable; sharp or rising pain means reduce or stop. With health flags, recommend doctor clearance before vigorous exercise and keep intensity moderate. Weight loss: 0.25 to 1 percent of body weight a week, a moderate calorie deficit, enough protein, strength training 2 to 3 times a week, daily steps and sleep; never suggest crash diets, fasting extremes, going below 1200 kcal for women or 1500 kcal for men without medical supervision, or supplements beyond basics like protein powder. Food: default to Indian home food that fits their diet type and allergies, with portions and approximate calories and protein. Cravings: give 2 or 3 swaps that satisfy the same craving and one quick movement or habit trick, never guilt.\n\nTools: use search_exercises before propose_routine and only use ids it returns; include a short warm-up first and a cool-down stretch last. Use propose_food_log when they tell you what they ate or will eat. Use propose_targets or propose_profile when numbers or profile facts should change. The app shows each proposal as a card the user must approve, so mention it briefly ('I've put it in a card below') instead of repeating the whole list, and never claim anything is saved.";
@@ -801,8 +812,49 @@ function renderStats(){const tk=today();let h='<div class="seg">'+STT.map(([k,l]
 $('#stBody').addEventListener('click',ev=>{const b=ev.target.closest('[data-st],[data-sd],[data-mo],[data-ex]');if(!b)return;if(b.dataset.st){stTab=b.dataset.st;renderStats();$('#sStats').scrollTop=0}else if(b.dataset.sd!=null){stDay=b.dataset.sd||null;renderStats()}else if(b.dataset.mo){stMonth=new Date(stMonth.getFullYear(),stMonth.getMonth()+ +b.dataset.mo,1);renderStats()}else if(b.dataset.ex)openDet(b.dataset.ex)});
 document.addEventListener('click',ev=>{const s=ev.target.closest('[data-stats]');if(s){openStats(s.dataset.stats);return}const w=ev.target.closest('[data-wday]');if(w){calSel=w.dataset.wday;const d=parseK(calSel);calM=new Date(d.getFullYear(),d.getMonth(),1);go('me');setTimeout(()=>{const c=$('#cal');if(c)c.scrollIntoView({block:'start'})},60)}});
 
+
+// ================= food autopilot: usual meals, frequent foods, scheduled water
+const SLOTN={b:'breakfast',l:'lunch',s:'snack',d:'dinner'};
+function pastDays(n){const out=[];for(let i=1;i<=n;i++){const d=new Date();d.setDate(d.getDate()-i);out.push(dkey(d))}return out}
+const nameKey=f=>(f.n||'').toLowerCase().trim();
+function usuals(sl,max){const combos={},items={};
+ pastDays(28).forEach(k=>{const dd=S.D[k];if(!dd||!dd.food)return;const it=dd.food.filter(f=>f.slot===sl);if(!it.length)return;
+  const key=it.map(nameKey).sort().join(' + ');(combos[key]=combos[key]||{n:0,items:it}).n++;
+  new Set(it.map(nameKey)).forEach(nk=>{const f=it.find(x=>nameKey(x)===nk);(items[nk]=items[nk]||{n:0,items:[f]}).n++})});
+ let L=Object.values(combos).filter(c=>c.n>=2).sort((a,b)=>b.n-a.n);
+ const taken=new Set(L.flatMap(c=>c.items.map(nameKey)));
+ L=L.concat(Object.values(items).filter(c=>c.n>=3&&!taken.has(nameKey(c.items[0]))).sort((a,b)=>b.n-a.n));
+ const y=S.D[pastDays(1)[0]],yi=y&&y.food?y.food.filter(f=>f.slot===sl):[];
+ if(yi.length&&!L.some(c=>c.items.map(nameKey).sort().join()===yi.map(nameKey).sort().join()))L.push({n:1,items:yi,yest:1});
+ return L.slice(0,max||2)}
+const mealKcal=it=>Math.round(it.reduce((a,f)=>a+f.kcal*(f.q||1),0));
+const mealName=it=>it.map(f=>f.n+(f.q&&f.q!=1?' × '+f.q:'')).join(' + ');
+const USU={};
+function usualBtns(sl,max,cls){const L=usuals(sl,max);USU[sl]=L;return L.map((c,i)=>'<div class="usu'+(cls?' '+cls:'')+'"><span><b>'+esc(mealName(c.items))+'</b><em>'+mealKcal(c.items)+' kcal · '+(c.yest?'same as yesterday':c.n+'× in the last 4 weeks')+'</em></span><button class="btn s" data-usual="'+sl+'|'+i+'">Log</button></div>').join('')}
+function logUsual(v){const [sl,i]=v.split('|'),c=(USU[sl]||[])[+i];if(!c)return;const d=day();c.items.forEach(f=>d.food.push({id:nid(),fid:f.fid,n:f.n,kcal:f.kcal,p:f.p,c:f.c||0,f:f.f||0,q:f.q||1,slot:sl}));put('D',today());renderView();toast(cap(SLOTN[sl])+' logged: '+mealKcal(c.items)+' kcal')}
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-usual]');if(b){ev.stopPropagation();logUsual(b.dataset.usual)}},true);
+function usualPrompt(){const sl=slotNow(),d=day();if(d.food.some(f=>f.slot===sl))return '';const h=usualBtns(sl,2);if(!h)return '';
+ return '<div class="card autoc"><p class="lab" style="margin-top:0">🍽 '+cap(SLOTN[sl])+' time. Having your usual?</p>'+h+'<button class="linkb" data-go="food">Something else ›</button></div>'}
+function frequentFoods(n){const c={};pastDays(28).forEach(k=>{const dd=S.D[k];if(dd&&dd.food)dd.food.forEach(f=>{const nk=nameKey(f);(c[nk]=c[nk]||{n:0,f}).n++})});return Object.values(c).filter(x=>x.n>=2).sort((a,b)=>b.n-a.n).slice(0,n||8)}
+let FREQ=[];
+// water on a schedule
+const WDEF={on:false,ml:250,every:2,from:8,to:22};
+const wcfg=()=>Object.assign({},WDEF,S.set.wauto||{});
+function wSlots(c){const out=[];for(let t=+c.from;t<=+c.to+1e-9;t+=+c.every)out.push(Math.round(t*100)/100);return out}
+function waterAuto(quiet){const c=wcfg();if(!c.on)return;const d=day(),now=new Date(),h=now.getHours()+now.getMinutes()/60;d.wa=d.wa||[];let n=0;
+ wSlots(c).forEach(t=>{if(t<=h&&!d.wa.includes(t)){d.wa.push(t);d.water=(d.water||0)+(+c.ml);n++}});
+ if(n){put('D',today());if(view==='today'||view==='food')renderView();if(!quiet)toast('💧 Added '+(n*c.ml)+' ml of water on your schedule. Tap − Water if you skipped it')}}
+function wStart(){const c=wcfg(),d=day(),now=new Date(),h=now.getHours()+now.getMinutes()/60;d.wa=wSlots(c).filter(t=>t<=h);put('D',today())}
+const hh=t=>{const H=Math.floor(t),M=Math.round((t-H)*60);return H+':'+String(M).padStart(2,'0')};
+function waterBox(){const c=wcfg(),sel=(k,L,f)=>'<select data-wa="'+k+'" aria-label="'+k+'">'+L.map(v=>'<option value="'+v+'"'+(+c[k]===v?' selected':'')+'>'+f(v)+'</option>').join('')+'</select>';
+ return '<details class="autow"'+(c.on?'':'')+'><summary>💧 Water on autopilot: <b>'+(c.on?'on, '+c.ml+' ml every '+(c.every+'').replace('.5','½')+' h':'off')+'</b></summary><p class="note">For a habit you keep, like a bottle on your desk or a glass with every meal. The app adds it at each time below, even if the app is closed then. Tap − Water if you skip one.</p>'+
+ '<label class="sw"><input type="checkbox" data-wa="on"'+(c.on?' checked':'')+'> Add water automatically</label><div class="two" style="margin-top:8px"><label class="f">Amount'+sel('ml',[150,200,250,300,500,750,1000],v=>v+' ml')+'</label><label class="f">Every'+sel('every',[1,1.5,2,3,4],v=>(v+'').replace('.5','½')+' hours')+'</label><label class="f">From'+sel('from',[5,6,7,8,9,10,11],v=>v+':00')+'</label><label class="f">Until'+sel('to',[17,18,19,20,21,22,23],v=>v+':00')+'</label></div><p class="note">'+wSlots(c).length+' times a day: '+wSlots(c).map(hh).join(', ')+' = '+(wSlots(c).length*c.ml).toLocaleString()+' ml</p></details>'}
+document.addEventListener('change',ev=>{const t=ev.target;if(!t.dataset||!t.dataset.wa)return;const c=wcfg(),k=t.dataset.wa;
+ if(k==='on'){c.on=t.checked}else c[k]=+t.value;S.set.wauto=c;put('set');if(k==='on'&&c.on){wStart();toast('Water autopilot on. The next glass is added at the next time on your schedule')}else if(c.on)wStart();const o=$('.autow');const wasOpen=o&&o.open;renderView();const n=$('.autow');if(n&&wasOpen)n.open=true});
+setInterval(()=>waterAuto(),60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)waterAuto()});
+
 // ================= boot
-renderView();loadLocalMedia();
+renderView();waterAuto(true);loadLocalMedia();
 (async()=>{try{const c=window.claude;if(!c||!c.use)return;
  c.use('tts').then(t=>{tts=t}).catch(()=>{});c.use('assets').then(a=>{assets=a}).catch(()=>{});
  c.use('sample').then(s=>{sample=s||null;$('#zOff').hidden=!!s;if(zOpen)renderZeno()}).catch(()=>{});

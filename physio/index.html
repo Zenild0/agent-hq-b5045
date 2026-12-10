@@ -219,16 +219,20 @@ summary{font-weight:800;cursor:pointer;min-height:28px}
 .sw{display:flex!important;gap:8px;align-items:center;color:var(--ink)!important}.sw input{width:24px;height:24px;accent-color:var(--acc);margin:0}
 .cal i s.fd{background:var(--ok);width:5px;height:5px;margin-top:1px}
 /* Zeno */
-#zBall{position:fixed;left:max(16px,calc(50% - 284px));bottom:calc(74px + env(safe-area-inset-bottom,0px));z-index:6;width:58px;height:58px;border-radius:50%;border:0;background:radial-gradient(circle at 32% 28%,#ffa286,var(--acc) 58%,#e0472a);color:#fff;font:800 25px Figtree,sans-serif;box-shadow:0 8px 20px rgba(255,107,74,.42),0 2px 6px rgba(0,0,0,.22);cursor:pointer;display:grid;place-items:center;transition:transform .15s}
-#zBall:active{transform:scale(.92)}#zBall[hidden]{display:none}
-#zBall .zdot{position:absolute;right:3px;top:3px;width:13px;height:13px;border-radius:50%;background:var(--ok);border:2.5px solid var(--bg)}
-#zBall::after{content:'';position:absolute;inset:0;border-radius:50%;border:2px solid var(--acc);opacity:0}
-@media(prefers-reduced-motion:no-preference){#zBall::after{animation:zring 2.6s ease-out 1s 3}}
-@keyframes zring{0%{transform:scale(1);opacity:.7}100%{transform:scale(1.7);opacity:0}}
-#zPanel{position:fixed;inset:0;z-index:19;background:var(--bg);display:flex;flex-direction:column;transform-origin:44px calc(100% - 104px);transform:scale(.12);opacity:0;transition:transform .24s cubic-bezier(.2,.9,.3,1.08),opacity .18s}
+#zBall{position:fixed;right:max(14px,calc(50% - 286px));bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:6;width:48px;height:48px;border-radius:50%;border:0;padding:0;background:none;cursor:pointer;display:grid;place-items:center;filter:drop-shadow(0 5px 10px rgba(255,107,74,.38));transition:transform .15s}
+#zBall:active{transform:scale(.9)}#zBall[hidden]{display:none}
+#zBall .zrim{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,var(--acc),#ffc04d,#2fc4a8,#6c7cff,var(--acc))}
+#zBall .zcore{position:absolute;inset:3px;border-radius:50%;background:radial-gradient(circle at 35% 28%,#2c3b63,#141d33 70%);display:grid;place-items:center}
+#zBall svg{width:30px;height:30px}#zBall .zeyes{fill:#fff;transform-origin:20px 18px}#zBall path{stroke:#ffb199}
+#zBall .zdot{position:absolute;right:0;top:0;width:11px;height:11px;border-radius:50%;background:var(--ok);border:2px solid var(--bg)}
+@media(prefers-reduced-motion:no-preference){#zBall .zrim{animation:zspin 6s linear infinite}#zBall .zeyes{animation:zblink 4.5s infinite}#zBall{animation:zbob 3.2s ease-in-out infinite}}
+@keyframes zspin{to{transform:rotate(1turn)}}
+@keyframes zblink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+@keyframes zbob{50%{translate:0 -3px}}
+#zPanel{position:fixed;inset:0;z-index:19;background:var(--bg);display:flex;flex-direction:column;transform-origin:calc(100% - 38px) calc(100% - 100px);transform:scale(.12);opacity:0;transition:transform .24s cubic-bezier(.2,.9,.3,1.08),opacity .18s}
 #zPanel.on{transform:none;opacity:1}#zPanel[hidden]{display:none}
 @media(prefers-reduced-motion:reduce){#zPanel{transition:none}}
-@media(min-width:700px){#zPanel{inset:auto;left:max(16px,calc(50% - 284px));bottom:calc(74px + env(safe-area-inset-bottom,0px));width:410px;height:min(660px,calc(100vh - 100px));border:1px solid var(--line);border-radius:22px;box-shadow:0 24px 60px rgba(0,0,0,.28);overflow:hidden;transform-origin:29px calc(100% - 29px)}}
+@media(min-width:700px){#zPanel{inset:auto;right:max(14px,calc(50% - 286px));bottom:calc(74px + env(safe-area-inset-bottom,0px));width:410px;height:min(660px,calc(100vh - 100px));border:1px solid var(--line);border-radius:22px;box-shadow:0 24px 60px rgba(0,0,0,.28);overflow:hidden;transform-origin:calc(100% - 24px) calc(100% - 24px)}}
 .zhd{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px;border-bottom:1px solid var(--line)}
 .zhd>div:nth-child(2){flex:1;min-width:0}.zhd b{display:block;font-size:17px}.zhd span{display:block;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .zscroll{flex:1;overflow-y:auto;padding:12px 16px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
@@ -382,6 +386,11 @@ svg text.mlab{font:600 7px Figtree,sans-serif;fill:var(--mute);stroke:none;lette
 .yb .note{color:rgba(255,255,255,.75)}.yb .btn{grid-column:1/-1;background:var(--acc);text-align:center}
 .dmus{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;align-items:center;background:var(--card);border-radius:16px;padding:10px;margin:10px 0}
 .mtag{margin:0;font-weight:600;font-size:15px}.mtag.p{color:var(--acc)}
+.usu{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.usu:first-of-type{border-top:0}
+.usu span{min-width:0}.usu b{display:block;font-size:15px;overflow-wrap:anywhere}.usu em{display:block;font-style:normal;font-size:13px;color:var(--mute)}
+.usu.sm{margin-top:8px;border-top:1px dashed var(--line);padding-bottom:0}.usu.sm b{font-weight:600}.usu.sm .btn{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.autoc{border-color:color-mix(in srgb,var(--acc) 45%,var(--line));background:color-mix(in srgb,var(--acc) 5%,var(--bg))}
+.autow{margin:10px 0 4px}.autow summary{font-weight:600;font-size:15px}.autow summary b{color:var(--acc)}
 .linkb{border:0;background:none;color:var(--acc);font:700 14px Figtree;cursor:pointer;min-height:40px}
 @media(prefers-reduced-motion:reduce){.dots i{animation:none}.prog i{transition:none}.mz{transition:none}}
 </style>
@@ -417,7 +426,7 @@ svg text.mlab{font:600 7px Figtree,sans-serif;fill:var(--mute);stroke:none;lette
       <div class="row2" style="justify-content:space-between;margin-top:6px"><button type="button" class="mini" id="zSpk">🔈</button><button type="button" class="mini" id="zClear">Clear chat</button></div>
     </div>
 </div>
-<button id="zBall" aria-label="Ask Zeno, your coach"><span>Z</span><i class="zdot"></i></button>
+<button id="zBall" aria-label="Ask Zeno, your coach"><span class="zrim"></span><span class="zcore"><svg viewBox="0 0 40 40" aria-hidden="true"><g class="zeyes"><ellipse cx="14.5" cy="18" rx="3" ry="4"/><ellipse cx="25.5" cy="18" rx="3" ry="4"/></g><path d="M14 25.5q6 4.5 12 0" fill="none" stroke-width="2.6" stroke-linecap="round"/></svg></span><i class="zdot"></i></button>
 <nav><div>
   <button data-v="today" class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Today</button>
   <button data-v="train"><svg viewBox="0 0 24 24"><path d="M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12"/></svg>Train</button>
